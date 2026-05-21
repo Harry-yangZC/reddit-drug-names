@@ -21,11 +21,10 @@ from src.temporal_viz import (
     summarize_first_and_peak,
     plot_first_vs_peak,
     compute_monthly_seasonality,
-    plot_monthly_seasonality,
     compute_weekly_seasonality,
-    plot_weekly_seasonality,
+    plot_seasonality_dual,
     prepare_monthly_series,
-    plot_stl_decomposition,
+    plot_stl_decomposition_dual,
     plot_popularity_vs_favorability
 )
 
@@ -46,6 +45,14 @@ def main():
     p.add_argument(
         "--top-n", "-n", type=int, default=5,
         help="Number of top terms for Top-N analyses"
+    )
+    p.add_argument(
+        "--stl-terms", "-s", type=str, nargs='+', default=None,
+        help=(
+            "Comma-separated list of terms for STL. Accepts spaces for multi-word terms. "
+            "Examples: -s fent,china white  or  -s fent "
+            "'china white'  or  -s fent -s 'china white'"
+        )
     )
     args = p.parse_args()
 
@@ -68,7 +75,9 @@ def main():
     plot_relative_share(
         df_pct,
         title="Relative Monthly Share of Slang Terms",
-        top_n=args.top_n
+        top_n=args.top_n,
+        fig_num=1,
+        show=False
     )
 
     # 4) Top‐N vs Others line trends
@@ -76,31 +85,33 @@ def main():
     plot_monthly_usage_trends(
         monthly_counts,
         top_n=args.top_n,
-        title=f"Top {args.top_n} Slang vs Others"
+        title=f"Top {args.top_n} Slang vs Others",
+        fig_num=2,
+        show=False
     )
 
     # 5) Total frequencies over time
     print("\n=== Plotting total frequencies ===")
     plot_total_frequencies(
         monthly_counts,
-        title="Total Slang Mentions Over Time"
+        title="Total Slang Mentions Over Time",
+        fig_num=3,
+        show=False
     )
 
     # 6) First‐vs‐Peak bar chart
     print("\n=== Plotting first appearance vs peak usage ===")
     summary_df = summarize_first_and_peak(monthly_counts, first_mentions)
-    plot_first_vs_peak(summary_df)
+    plot_first_vs_peak(summary_df, fig_num=4, show=False)
 
     # 7) Seasonality
     print("\n=== Plotting seasonality ===")
     top_terms = summary_df.sort_values("PeakCount", ascending=False).head(args.top_n).index.tolist()
     monthly_seas = compute_monthly_seasonality(monthly_counts, top_terms)
-    plot_monthly_seasonality(monthly_seas)
-
     weekly_seas = compute_weekly_seasonality(monthly_counts, top_terms)
-    plot_weekly_seasonality(weekly_seas)
+    plot_seasonality_dual(monthly_seas, weekly_seas, fig_num=5, show=False)
 
-    # 8) STL decomposition (raw + normalized) for top-N
+    # 8) STL decomposition (raw + normalized)
     print("\n=== Plotting STL decomposition ===")
     # build global index
     all_months = [m for counts in monthly_counts.values() for m in counts.keys()]
@@ -111,16 +122,28 @@ def main():
     # compute totals series for normalization
     totals = sum(prepare_monthly_series(monthly_counts[term], full_index) for term in slang_terms)
 
-    # Select one term in the choosing category
-    for term in ['fent']:
-        print(f"-- STL for '{term}'")
-        s = prepare_monthly_series(monthly_counts.get(term, {}), full_index)
-        plot_stl_decomposition(s, title=f"STL for '{term}'")
+    # Decide which terms to decompose: user-provided list or fallback to top terms
+    if args.stl_terms:
+        # args.stl_terms may be a list of tokens (due to spaces). Join then split by comma.
+        raw_terms = ' '.join(args.stl_terms) if isinstance(args.stl_terms, list) else str(args.stl_terms)
+        stl_terms = [t.strip().lower() for t in raw_terms.split(',') if t.strip()]
+    else:
+        stl_terms = [t.lower() for t in top_terms]
 
+    if not stl_terms:
+        print("No STL terms provided or derived; skipping STL decomposition.")
+    else:
+        # Use only the first term to keep figure count at seven
+        term = stl_terms[0]
+        print(f"-- STL (raw + normalized) for '{term}'")
+        s = prepare_monthly_series(monthly_counts.get(term, {}), full_index)
         share = (s / totals) * 100
-        plot_stl_decomposition(
+        plot_stl_decomposition_dual(
+            s,
             share.fillna(0),
-            title=f"Normalized STL (% share) for '{term}'"
+            title=f"STL for '{term}' (Raw and Normalized)",
+            fig_num=6,
+            show=False
         )
 
     # 9) Popularity vs. Favorability scatter
@@ -156,8 +179,14 @@ def main():
         mention_counts,
         score_sums,
         message_counts,
-        title="Popularity vs Favorability"
+        title="Popularity vs Favorability",
+        fig_num=7,
+        show=False
     )
+
+    # Display all figures at once
+    import matplotlib.pyplot as plt  # local import to avoid global linter complaints
+    plt.show()
 
 
 if __name__ == "__main__":

@@ -1,10 +1,42 @@
-# Data
-data/raw/*.zst
+# Operating system files
+.DS_Store
+.AppleDouble
+
+# Local interactive history
+.Rhistory
+.RData
 
 # Python
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environments
+.venv/
+venv/
+env/
 
 # Jupyter
 .ipynb_checkpoints/
 notebooks/*.ipynb
+notebooks/*.csv
+
+# Raw and derived data
+data/raw/
+*.zst
+outputs/
+results/
+figures/
+
+# Local research artifacts not intended for code release
+*.pdf
+*.ppt
+*.pptx
+*.png
+
+# Keep documented sample CSVs trackable
+!data/sample/
+!data/sample/*.csv

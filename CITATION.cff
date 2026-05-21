@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this repository, please cite it using these metadata."
+title: "Reddit Drug Slang Analysis"
+version: "0.1.0"
+date-released: "2026-05-21"
+license: MIT
+repository-code: "https://github.com/Harry-yangZC/reddit-drug-names"
+authors:
+  - family-names: "Yang"
+    given-names: "Zhaocheng"
+abstract: "Research code for exploratory temporal analysis of fentanyl-related slang terms in r/Drugs Reddit data."
+keywords:
+  - reddit
+  - drug slang
+  - fentanyl
+  - temporal analysis
+  - computational social science
